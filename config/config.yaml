@@ -1,6 +1,6 @@
-# 
+# path to the sample sheet 
 samples: config/samples.tsv
-# 
+# path to the Pangenie-ready VCF
 pangenie_vcf: "ERGP_0602_chm13_filtered_ids.vcf"
-# 
+# path to the reference FASTA
 reference_fasta: "chm13v2.0.fa"

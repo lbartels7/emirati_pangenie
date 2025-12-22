@@ -1,12 +1,14 @@
 # Pangenie Snakemake Workflow
 
-This repository provides a Snakemake-based workflow for running **Pangenie** genotyping using a prepared VCF, reference FASTA, and paired-end sequencing data.
+This repository provides a **Snakemake-based workflow** for running **Pangenie** genotyping using a prepared VCF, reference FASTA, and paired-end sequencing data.
 
 ## Prerequisites
 
-- Snakemake
-- Conda
-- Apptainer (Singularity)
+Before running the workflow, ensure you have the following installed:
+
+- [Snakemake](https://snakemake.readthedocs.io/)
+- [Conda](https://docs.conda.io/en/latest/)
+- [Apptainer (Singularity)](https://apptainer.org/)
 - Access to the required Pangenie container (`.sif`)
 
 ## Setup Instructions
@@ -17,7 +19,16 @@ Follow the instructions from the official Pangenie repository:
 
 https://github.com/eblerjana/pangenie
 
-Place the resulting `.sif` container file in the following directory:
+In short:
+
+1. Download the `pangenie.def` file from the Pangenie repository.
+2. Build the Singularity container:
+
+```
+singularity build pangenie.sif pangenie.def
+```
+
+3. Place the resulting `.sif` file in the following directory so Snakemake can locate it:
 
 ```
 workflow/container/
@@ -25,66 +36,60 @@ workflow/container/
 
 ### 2. Generate a Pangenie-Ready VCF
 
-Prepare a Pangenie-compatible VCF file from MC output using the pipeline provided here:
+If you do not already have a Pangenie-compatible VCF, prepare one from MC output using the pipeline provided here:
 
 https://github.com/eblerjana/genotyping-pipelines/tree/main/prepare-vcf-MC
 
-Remove variants of ChrX, ChrY, and ChrM. 
+Remove variants on ChrX, ChrY, and ChrM:
 
 ```
 bcftools view -e 'CHROM="chrX" || CHROM="chrY" || CHROM="chrM"' ERGP_0602_chm13.vcf.gz -Oz -o ERGP_0602_chm13_autosomes.vcf.gz
 ```
-This should make the step orrect_sex_chromosomes. Just provide a dummy sample-info.tsv (see Repo)
 
-Ensure the final VCF file is indexed and accessible.
+ This step makes the `correct_sex_chromosomes` step of the pipeline unnecessary. This step otherwise fails regulary. You can omit `sample_info` in `config.yaml` or provide a dummy `sample-info.tsv` (included in this repository). The dummy file will not be used if there are no ChrX or ChrY variants.
 
 ### 3. Obtain the Reference FASTA
 
-Prepare the reference genome FASTA file that corresponds to the VCF.  
-Make sure the FASTA file is indexed (e.g., `.fai` present).
+Prepare the reference genome FASTA file that corresponds to your VCF.  
 
 ### 4. Prepare the Sample Sheet
 
-Create a sample sheet containing:
+Create a sample sheet with the following columns:
 
-- Sample names
-- Paths to paired-end (PE) FASTQ files
+- `sample` — Sample names
+- `sr1_path` — Path to R1 FASTQ file
+- `sr2_path` — Path to R2 FASTQ file
 
-Example format:
+Example:
 
 ```
-sample_id    fastq_1                fastq_2
+sample       sr1_path               sr2_path
 sample1      /path/to/R1.fastq.gz   /path/to/R2.fastq.gz
 sample2      /path/to/R1.fastq.gz   /path/to/R2.fastq.gz
 ```
 
 ### 5. Configure the Workflow
 
-Prepare a configuration file specifying:
+Create a `config.yaml` file specifying:
 
 - Path to the sample sheet
-- Path to the reference FASTA file
-- Path to the Pangenie-ready VCF file
+- Path to the reference FASTA
+- Path to the Pangenie-ready VCF
 
 Example:
 
-```yaml
+```
 samples: /path/to/samples.tsv
-reference: /path/to/reference.fasta
-vcf: /path/to/pangenie.vcf.gz
+reference_fasta: /path/to/reference.fasta
+pangenie_vcf: /path/to/pangenie.vcf.gz
 ```
 
 ## Running the Workflow
 
-Execute the workflow using Snakemake with Conda and Apptainer support:
+Run the workflow using Snakemake with Conda and Apptainer support:
 
-```bash
-snakemake --cores <cores> --sdm conda apptainer
+```
+snakemake --cores <cores> --use-conda --use-apptainer
 ```
 
 Replace `<cores>` with the number of CPU cores you wish to use.
-
-## Notes
-
-- Ensure all input paths are absolute or correctly resolved relative paths.
-- Containers, reference files, and VCF files must be compatible with the Pangenie version used.
