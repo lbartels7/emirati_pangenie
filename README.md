@@ -70,7 +70,7 @@ sample2      /path/to/R1.fastq.gz   /path/to/R2.fastq.gz
 
 ### 5. Configure the Workflow
 
-Create a `config.yaml` file specifying:
+Create a `config/config.yaml` file specifying:
 
 - Path to the sample sheet
 - Path to the reference FASTA
@@ -81,7 +81,7 @@ Example:
 ```
 samples: /path/to/samples.tsv
 reference_fasta: /path/to/reference.fasta
-pangenie_vcf: /path/to/pangenie.vcf.gz
+pangenie_vcf: /path/to/pangenie.vcf
 ```
 
 ## Running the Workflow
