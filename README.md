@@ -9,15 +9,16 @@ Before running the workflow, ensure you have the following installed:
 - [Snakemake](https://snakemake.readthedocs.io/)
 - [Conda](https://docs.conda.io/en/latest/)
 - [Apptainer (Singularity)](https://apptainer.org/)
-- Access to the required Pangenie container (`.sif`)
+- Access to the required Pangenie container (`.sif`) (see next step)
 
 ## Setup Instructions
 
 ### 1. Prepare the Pangenie Container
 
-Follow the instructions from the official Pangenie repository:
+It is recommended to build PanGenie within a Singularity image.
+Refer to the installation section of the README in the official PanGenie repository for instructions:
 
-https://github.com/eblerjana/pangenie
+https://github.com/eblerjana/pangenie?tab=readme-ov-file#building-from-source-using-singularity-recommended
 
 In short:
 
@@ -28,39 +29,49 @@ In short:
 singularity build pangenie.sif pangenie.def
 ```
 
-3. Place the resulting `.sif` file in the following directory so Snakemake can locate it:
+3. Place the resulting `.sif` file in the following directory of this workflow so Snakemake can locate it:
 
 ```
-workflow/container/
+workflow/container/pangenie.sif
 ```
+
+> **Note:** Later, ensure that the pipeline is run with the --use-apptainer option.
 
 ### 2. Generate a Pangenie-Ready VCF
 
-If you do not already have a Pangenie-compatible VCF, prepare one from MC output using the pipeline provided here:
+If you do not already have a PanGenie-compatible VCF, you can prepare one from MC output
+using the pipeline provided here:
 
 https://github.com/eblerjana/genotyping-pipelines/tree/main/prepare-vcf-MC
 
+
+Here is what I have done to create them
 Remove variants on ChrX, ChrY, and ChrM:
 
 ```
 bcftools view -e 'CHROM="chrX" || CHROM="chrY" || CHROM="chrM"' ERGP_0602_chm13.vcf.gz -Oz -o ERGP_0602_chm13_autosomes.vcf.gz
 ```
 
- This step makes the `correct_sex_chromosomes` step of the pipeline unnecessary. This step otherwise fails regulary. You can omit `sample_info` in `config.yaml` or provide a dummy `sample-info.tsv` (included in this repository). The dummy file will not be used if there are no ChrX or ChrY variants.
+ This omits critical lines in the script of the `correct_sex_chromosomes` step. This step otherwise fails regulary. But you must provide at least a dummy `sample-info.tsv` (example is included in this repository); it will not be used if there are no ChrX or ChrY variants.
+
+> **Note:** The obtained VCF file must be uncompressed to work with PanGenie.
 
 ### 3. Obtain the Reference FASTA
 
-Prepare the reference genome FASTA file that corresponds to your VCF.  
+Prepare the reference genome FASTA matching your VCF—the same reference used for your MC graph.
+
+> **Note:** For PanGenie to use the reference, the FASTA file must be uncompressed.
 
 ### 4. Prepare the Sample Sheet
 
-Create a sample sheet with the following columns:
+
+To specify the samples to be genotyped by PanGenie, create a sample sheet with the following columns:
 
 - `sample` — Sample names
 - `sr1_path` — Path to R1 FASTQ file
 - `sr2_path` — Path to R2 FASTQ file
 
-Example:
+Minimal example:
 
 ```
 sample       sr1_path               sr2_path
@@ -70,7 +81,7 @@ sample2      /path/to/R1.fastq.gz   /path/to/R2.fastq.gz
 
 ### 5. Configure the Workflow
 
-Create a `config/config.yaml` file specifying:
+Create a config/config.yaml file to configure the workflow with the files from the previous three steps, specifying:
 
 - Path to the sample sheet
 - Path to the reference FASTA
