@@ -76,6 +76,8 @@ Create a `config/config.yaml` file specifying:
 - Path to the reference FASTA
 - Path to the Pangenie-ready VCF
 
+All Pangenie inputs must not be compressed!
+
 Example:
 
 ```
