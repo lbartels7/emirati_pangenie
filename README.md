@@ -45,14 +45,20 @@ using the pipeline provided here:
 https://github.com/eblerjana/genotyping-pipelines/tree/main/prepare-vcf-MC
 
 
-Here is what I have done to create them
+Here is what I did to prepare the normal VCF file from the Minigraph-Cactus output for the prepare-vcf-MC pipeline.
+
 Remove variants on ChrX, ChrY, and ChrM:
 
 ```
-bcftools view -e 'CHROM="chrX" || CHROM="chrY" || CHROM="chrM"' ERGP_0602_chm13.vcf.gz -Oz -o ERGP_0602_chm13_autosomes.vcf.gz
+bcftools view -e 'CHROM="chrX" || CHROM="chrY" || CHROM="chrM"' <vcf-name>.vcf.gz -Oz -o <vcf-name>_autosomes.vcf.gz
 ```
 
  This omits critical lines in the script of the `correct_sex_chromosomes` step. This step otherwise fails regulary. But you must provide at least a dummy `sample-info.tsv` (example is included in this repository); it will not be used if there are no ChrX or ChrY variants.
+
+The autosomal VCF files, along with sample-info.tsv and the MC GFA file, can then be used to prepare a PanGenie-ready VCF using the workflow above. For further details, refer to the repository of `prepare-vcf-MC`.
+
+
+
 
 > **Note:** The obtained VCF file must be uncompressed to work with PanGenie.
 
