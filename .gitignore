@@ -1,0 +1,114 @@
+############################
+# Snakemake
+############################
+
+# Snakemake working directory
+.snakemake/
+
+# Snakemake logs
+logs/
+# log/
+
+# Rule benchmarks
+benchmarks/
+benchmark/
+
+# Cluster / execution artifacts
+*.jobid
+*.cluster
+*.status
+*.command
+*.out
+*.err
+
+############################
+# Workflow outputs
+############################
+
+# Results and intermediate data
+results/
+# output/
+# intermediate/
+# tmp/
+# temp/
+# work/
+# scratch/
+
+# Large sequence data
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.fasta
+*.fa
+*.fna
+*.bam
+*.sam
+*.cram
+*.vcf
+*.vcf.gz
+*.bcf
+*.gff
+*.gff3
+*.bed
+
+############################
+# Conda / environments
+############################
+
+# Snakemake-managed conda envs
+.conda/
+conda/
+.env/
+venv/
+__pycache__/
+
+############################
+# Config files with secrets
+############################
+
+# Local configs (keep template instead)
+# config/config.yaml
+# !config/config.example.yaml
+
+############################
+# Jupyter / notebooks
+############################
+
+.ipynb_checkpoints/
+
+############################
+# Python / misc
+############################
+
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+
+############################
+# Editors
+############################
+
+# VS Code
+.vscode/
+
+# PyCharm
+.idea/
+
+# Vim
+*.swp
+*.swo
+*.swn
+
+############################
+# OS
+############################
+
+.DS_Store
+Thumbs.db
+
+
+workflow/container
