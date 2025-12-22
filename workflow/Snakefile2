@@ -1,0 +1,19 @@
+SAMPLES, = glob_wildcards("bedouin/{sample}_genotyping.vcf")
+
+
+
+rule all:
+    input: expand("bedouin/{sample}_genotyping_filtered.vcf", sample=SAMPLES) 
+
+rule remove_ref_only_variants:
+    input:
+        vcf="bedouin/{sample}_genotyping.vcf",
+        # tbi="variants.vcf.gz.tbi"
+    output:
+        vcf="bedouin/{sample}_genotyping_filtered.vcf",
+        # tbi="variants.no_ref_only.vcf.gz.tbi"
+    params:
+        extra="-e 'COUNT(GT=\"alt\")=0'"
+    wrapper:
+        "v8.1.1/bio/bcftools/view"
+

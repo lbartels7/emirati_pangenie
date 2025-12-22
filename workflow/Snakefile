@@ -1,0 +1,178 @@
+import pandas as pd
+
+
+configfile: "config/config.yaml"
+
+chrs = ['chr' + str(num) for num in  range(1,23)] #+ ['chrX']
+
+
+samples = pd.read_csv(config["samples"], sep="\t", dtype=str, comment="#").set_index(
+    "sample",
+    drop=False,
+    verify_integrity=True,
+)
+
+
+
+def all_input(wildcards):
+    
+    wanted_input = []
+
+    # wanted_input.extend(
+    #     expand(
+    #         "results/pangenie/{sample}_genotyping.vcf",
+    #         sample=samples['sample']
+    #     )
+    # )
+
+    wanted_input.extend(
+       ["results/result.vcf.gz", "results/bcftools_stats.txt"]
+    )
+
+    return wanted_input
+
+rule all:
+    input: all_input
+
+
+# rule AnnotSV:
+#     input: vcf= "chm13_cactus_filtered_ids.vcf",
+#     output: output_dir=directory("results/annotsv_annotations"),
+#     log: "logs/annotsv.log",
+#     benchmark: "benchmarks/annotsv.txt",
+#     params:
+#         genomeBuild="CHM13",
+#         annotationsDir="AnnotSV_annotations"
+#     conda: "envs/AnnotSV.yaml"
+#     shell: "AnnotSV -SVinputFile {input.vcf} -annotationsDir {output.output_dir} -annotationsDir {params.annotationsDir} -overwrite 1 -genomeBuild {params.genomeBuild} &> {log}" 
+
+
+rule seqtk_seq_fq2fas:
+    input:
+        r1=lookup(within=samples, cols="sr1_path", query= "sample == '{sample}'"),
+        r2=lookup(within=samples, cols="sr2_path", query= "sample == '{sample}'"),
+    output:
+        fasta=temp("results/fq2fas/{sample}.fasta"),
+    log:
+        "logs/fq2fas/{sample}.log",
+    benchmark: "benchmarks/fq2fas_{sample}.txt"
+    params:
+        command="seq",
+        extra="-A",
+    wrapper:
+        "v7.0.0/bio/seqtk"
+
+
+
+rule pangenie_index:
+    input:
+        vcf=config['pangenie_vcf'], #"chm13_cactus_filtered_ids.vcf",
+        reference=config['reference_fasta'],#"chm13v2.0.fa",
+    output:
+        expand("results/index/index_{chr}_kmers.tsv.gz", chr=chrs),
+        expand("results/index/index_{chr}_Graph.cereal", chr=chrs),
+        index_fasta="results/index/index_path_segments.fasta",
+        index_cereal="results/index/index_UniqueKmersMap.cereal",
+    params:
+        index="results/index/index",
+    log:
+        "logs/pangenie_index.log",
+    benchmark:
+        "benchmarks/pangenie_index.txt"
+    container:
+        "workflow/container/pangenie.sif"
+    threads: 24
+    shell:
+        "PanGenie-index -v {input.vcf} -r {input.reference} -t {threads} -o {params.index} &> {log}"
+
+
+rule pangenie_genotype:
+    input:
+        index=rules.pangenie_index.output.index_fasta,
+        reads=rules.seqtk_seq_fq2fas.output.fasta, 
+    output:
+        output_cereal="results/pangenie/{sample}_genotyping.cereal",
+        output_histo="results/pangenie/{sample}_histogram.histo",
+    params:
+        index_prefix="results/index/index",
+        output_prefix=lambda wildcards: "results/pangenie/" + wildcards.sample,
+        sample_name=lambda wildcards: wildcards.sample,
+    log:
+        "logs/pangenie_genotype_{sample}.log",
+    benchmark:
+        "benchmarks/pangenie_genotype_{sample}.txt"
+    container:
+        "workflow/container/pangenie.sif"
+    threads: 24
+    shell:
+        "PanGenie -f {params.index_prefix} -i {input.reads} -s {params.sample_name} -j {threads} -t {threads} -w -o {params.output_prefix} &> {log}"
+
+
+rule pangenie_write_vcf:
+    input: cereal=rules.pangenie_genotype.output.output_cereal,
+            index=rules.pangenie_index.output.index_fasta,
+    output: vcf=temp("results/pangenie/{sample}_genotyping.vcf"),
+    params:
+        prefix=lambda wildcards: "results/pangenie/" + wildcards.sample,
+        index_prefix="results/index/index",
+        sample_name=lambda wildcards: wildcards.sample,
+    log: "logs/pangenie_write_vcf__{sample}.log"
+    benchmark: "benchmarks/pangenie_write_vcf_{sample}.txt"
+    container: "workflow/container/pangenie.sif"
+    shell: "PanGenie-vcf -f {params.index_prefix} -z {input.cereal} -s {params.sample_name} -o {params.prefix} &> {log}" 
+
+
+rule bgzip:
+    input:
+        vcf=rules.pangenie_write_vcf.output.vcf,
+    output:
+        vcf_gz="results/pangenie/{sample}_genotyping.vcf.gz",
+    params:
+        extra="", # optional
+    threads: 2
+    log:
+        "logs/bgzip_{sample}.log",
+    wrapper:
+        "v8.1.1/bio/bgzip"
+
+
+rule tabix:
+    input:
+        rules.bgzip.output.vcf_gz,
+    output:
+        idx="results/pangenie/{sample}_genotyping.vcf.gz.tbi",
+    log:
+        "logs/tabix/{sample}.log",
+    params:
+        # pass arguments to tabix (e.g. index a vcf)
+        "-p vcf",
+    wrapper:
+        "v8.1.1/bio/tabix/index"
+
+
+rule bcftools_merge:
+    input:
+        calls=expand("results/pangenie/{sample}_genotyping.vcf.gz",  sample=samples['sample']),
+        idx=expand("results/pangenie/{sample}_genotyping.vcf.gz.tbi",  sample=samples['sample']),
+    output:
+        merged_vcf="results/result.vcf.gz",
+    log:
+        "logs/bcftools_merge.log",
+    params:
+        extra="",  # optional parameters for bcftools concat (except -o)
+    threads: 6
+    wrapper:
+        "v8.1.1/bio/bcftools/merge"
+
+
+rule bcf_stats:
+    input:
+        rules.bcftools_merge.output.merged_vcf,
+    output:
+        "results/bcftools_stats.txt",
+    log:
+        "logs/bcftools.stats.log",
+    params:
+        "",
+    wrapper:
+        "v8.1.1/bio/bcftools/stats"

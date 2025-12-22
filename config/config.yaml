@@ -1,0 +1,6 @@
+# 
+samples: config/samples.tsv
+# 
+pangenie_vcf: "ERGP_0602_chm13_filtered_ids.vcf"
+# 
+reference_fasta: "chm13v2.0.fa"

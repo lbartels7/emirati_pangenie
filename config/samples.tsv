@@ -1,0 +1,3 @@
+sample	sr1_path	sr2_path
+NA12878	reads/ERR3239334_1.fastq.gz	reads/ERR3239334_2.fastq.gz
+HG00096	reads/SRR949930_1_30x.fastq.gz	reads/SRR949930_2_30x.fastq.gz
