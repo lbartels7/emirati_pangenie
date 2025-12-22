@@ -1,0 +1,186 @@
+
+import pandas as pd
+
+
+configfile: "config/config_hgdp.yaml"
+
+
+chrs = ['chr' + str(num) for num in  range(1,23)] #+ ['chrX']
+
+samples = pd.read_csv(config["samples"], sep='\t').set_index(
+    "sample",
+    drop=False,
+    verify_integrity=True,
+)
+
+
+
+def all_input(wildcards):
+    
+    wanted_input = []
+
+    wanted_input.extend(
+        ["results/result.vcf.gz", "results/bcftools_stats.txt"]
+    )
+
+    return wanted_input
+
+rule all:
+    input: all_input
+
+
+
+rule download_reads:
+    output: cram="cram/{sample}.cram" ,#"cram/{sample}.alt_bwamem_GRCh38DH.20181023.Bedouin.cram"
+    params: url= lambda wildcards: "https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/HGDP/data/" + samples.loc[wildcards.sample]['population'] + '/' + wildcards.sample + '/alignment/' + wildcards.sample + ".alt_bwamem_GRCh38DH.20181023." + samples.loc[wildcards.sample]['population'] + ".cram"
+    shell: "wget -O {output.cram} {params.url}" #https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/HGDP/data/Bedouin/{wildcards.sample}/alignment/{wildcards.sample}.alt_bwamem_GRCh38DH.20181023.Bedouin.cram"
+
+rule samtools_view:
+    input:
+        cram=rules.download_reads.output.cram #"cram/{sample}.alt_bwamem_GRCh38DH.20181023.Bedouin.cram",
+    output:
+        bam=temp("cram/{sample}.bam"), #temp("cram/{sample}.alt_bwamem_GRCh38DH.20181023.Bedouin.bam"),
+        # idx="{sample}.bai",
+    log:
+        "logs/samtools_view_{sample}.log",
+    benchmark: "benchmarks/samtools_view_{sample}.txt"
+    params:
+        extra="-F 0x900 -b",  # optional params string
+        region="--reference reference/GRCh38_full_analysis_set_plus_decoy_hla.fa",  # optional region string
+    threads: 4
+    wrapper:
+        "v7.6.0/bio/samtools/view"
+
+
+
+rule samtools_fasta:
+    input:
+        bam=rules.samtools_view.output.bam,
+    output:
+        fasta=temp("fasta/{sample}.fasta"), #temp("fasta/{sample}.alt_bwamem_GRCh38DH.20181023.Bedouin.fasta"),
+    log:
+        "logs/samtools_bam2fasta/{sample}.log",
+    benchmark: "benchmarks/samtools_bam2fasta_{sample}.txt"
+    message:
+        "Hallo"
+    # Samtools takes additional threads through its option -@
+    threads: 4  # This value - 1 will be sent to -@
+    params:
+        outputtype="fasta",
+        extra="",
+    wrapper:
+        "v7.6.0/bio/samtools/fastx/"
+
+
+rule pangenie_index:
+    input:
+        vcf=config['pangenie_vcf'], #"chm13_cactus_filtered_ids.vcf",
+        reference=config['reference_fasta'],#"chm13v2.0.fa",
+    output:
+        expand("results/index/index_{chr}_kmers.tsv.gz", chr=chrs),
+        expand("results/index/index_{chr}_Graph.cereal", chr=chrs),
+        index_fasta="results/index/index_path_segments.fasta",
+        index_cereal="results/index/index_UniqueKmersMap.cereal",
+    params:
+        index="results/index/index",
+    log:
+        "logs/pangenie_index.log",
+    benchmark:
+        "benchmarks/pangenie_index.txt"
+    container:
+        "workflow/container/pangenie.sif"
+    threads: 24
+    shell:
+        "PanGenie-index -v {input.vcf} -r {input.reference} -t {threads} -o {params.index} &> {log}"
+
+
+rule pangenie_genotype:
+    input:
+        index=rules.pangenie_index.output.index_fasta,
+        reads=rules.samtools_fasta.output.fasta, 
+    output:
+        output_cereal="results/pangenie/{sample}_genotyping.cereal",
+        output_histo="results/pangenie/{sample}_histogram.histo",
+    params:
+        index_prefix="results/index/index",
+        output_prefix=lambda wildcards: "results/pangenie/" + wildcards.sample,
+        sample_name=lambda wildcards: wildcards.sample,
+    log:
+        "logs/pangenie_genotype_{sample}.log",
+    benchmark:
+        "benchmarks/pangenie_genotype_{sample}.txt"
+    container:
+        "workflow/container/pangenie.sif"
+    threads: 24
+    shell:
+        "PanGenie -f {params.index_prefix} -i {input.reads} -s {params.sample_name} -j {threads} -t {threads} -w -o {params.output_prefix} &> {log}"
+
+
+rule pangenie_write_vcf:
+    input: cereal=rules.pangenie_genotype.output.output_cereal,
+            index=rules.pangenie_index.output.index_fasta,
+    output: vcf=temp("results/pangenie/{sample}_genotyping.vcf"),
+    params:
+        prefix=lambda wildcards: "results/pangenie/" + wildcards.sample,
+        index_prefix="results/index/index",
+        sample_name=lambda wildcards: wildcards.sample,
+    log: "logs/pangenie_write_vcf__{sample}.log"
+    benchmark: "benchmarks/pangenie_write_vcf_{sample}.txt"
+    container: "workflow/container/pangenie.sif"
+    shell: "PanGenie-vcf -f {params.index_prefix} -z {input.cereal} -s {params.sample_name} -o {params.prefix} &> {log}" 
+
+
+rule bgzip:
+    input:
+        vcf=rules.pangenie_write_vcf.output.vcf,
+    output:
+        vcf_gz="results/pangenie/{sample}_genotyping.vcf.gz",
+    params:
+        extra="", # optional
+    threads: 2
+    log:
+        "logs/bgzip_{sample}.log",
+    wrapper:
+        "v8.1.1/bio/bgzip"
+
+
+rule tabix:
+    input:
+        rules.bgzip.output.vcf_gz,
+    output:
+        idx="results/pangenie/{sample}_genotyping.vcf.gz.tbi",
+    log:
+        "logs/tabix/{sample}.log",
+    params:
+        # pass arguments to tabix (e.g. index a vcf)
+        "-p vcf",
+    wrapper:
+        "v8.1.1/bio/tabix/index"
+
+
+rule bcftools_merge:
+    input:
+        calls=expand("results/pangenie/{sample}_genotyping.vcf.gz",  sample=samples['sample']),
+        idx=expand("results/pangenie/{sample}_genotyping.vcf.gz.tbi",  sample=samples['sample']),
+    output:
+        merged_vcf="results/result.vcf.gz",
+    log:
+        "logs/bcftools_merge.log",
+    params:
+        extra="",  # optional parameters for bcftools concat (except -o)
+    threads: 6
+    wrapper:
+        "v8.1.1/bio/bcftools/merge"
+
+
+rule bcf_stats:
+    input:
+        rules.bcftools_merge.output.merged_vcf,
+    output:
+        "results/bcftools_stats.txt",
+    log:
+        "logs/bcftools.stats.log",
+    params:
+        "",
+    wrapper:
+        "v8.1.1/bio/bcftools/stats"
