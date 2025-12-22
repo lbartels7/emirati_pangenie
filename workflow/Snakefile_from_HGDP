@@ -31,7 +31,7 @@ rule all:
 
 
 rule download_reads:
-    output: cram="cram/{sample}.cram" ,#"cram/{sample}.alt_bwamem_GRCh38DH.20181023.Bedouin.cram"
+    output: cram=temp("cram/{sample}.cram") ,#"cram/{sample}.alt_bwamem_GRCh38DH.20181023.Bedouin.cram"
     params: url= lambda wildcards: "https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/HGDP/data/" + samples.loc[wildcards.sample]['population'] + '/' + wildcards.sample + '/alignment/' + wildcards.sample + ".alt_bwamem_GRCh38DH.20181023." + samples.loc[wildcards.sample]['population'] + ".cram"
     shell: "wget -O {output.cram} {params.url}" #https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/HGDP/data/Bedouin/{wildcards.sample}/alignment/{wildcards.sample}.alt_bwamem_GRCh38DH.20181023.Bedouin.cram"
 
