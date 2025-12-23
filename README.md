@@ -112,3 +112,42 @@ snakemake --cores <cores> --use-conda --use-apptainer
 ```
 
 Replace `<cores>` with the number of CPU cores you wish to use.
+
+
+## Running the Workflow for HGDP
+
+The subworkflow to genotype the samples of HGDP is implemented in the file `workflow/Snakefile_from_HGDP`.
+
+Prepare a sample sheet in with the following format (tab separated):
+
+```
+sample	population
+HGDP01181	Yi
+HGDP00134	Makrani
+HGDP00817	Han
+HGDP00828	Japanese
+HGDP00201	Sindhi
+HGDP00627	Bedouin
+HGDP00797	Orcadian
+HGDP01375	Basque
+HGDP01202	Mandenka
+HGDP00683	Palestinian
+```
+
+Next prepare a `config.yaml` like above and refer to the sample file.
+
+
+
+The conversion step (rule samtools_view) needs the reference to which the reads were mapped to decompress the cram file. This should be
+GRCh38_full_analysis_set_plus_decoy_hla.fa. Place the fasta inside the reference directory which should be located next to the workflow
+directory.
+
+```
+mkdir reference
+wget -O reference/GRCh38_full_analysis_set_plus_decoy_hla.fa https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/technical/reference/GRCh38_reference_genome/GRCh38_full_analysis_set_plus_decoy_hla.fa
+```
+
+
+```
+snakemake --cores <cores> --use-conda --use-apptainer -s workflow/Snakefile_from_HDGP
+```
