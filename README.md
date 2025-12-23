@@ -149,5 +149,5 @@ wget -O reference/GRCh38_full_analysis_set_plus_decoy_hla.fa https://ftp.1000gen
 
 
 ```
-snakemake --cores <cores> --use-conda --use-apptainer -s workflow/Snakefile_from_HDGP
+snakemake --cores <cores> --use-conda --use-apptainer -s workflow/Snakefile_from_HGDP
 ```
