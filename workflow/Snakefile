@@ -4,7 +4,7 @@ import pandas as pd
 configfile: "config/config.yaml"
 
 
-chrs = ["chr" + str(num) for num in range(1, 23)]  # + ['chrX']
+chrs = ["chr" + str(num) for num in range(1, 23)]   + ['chrX', 'chrY']
 
 
 samples = pd.read_csv(config["samples"], sep="\t", dtype=str, comment="#").set_index(

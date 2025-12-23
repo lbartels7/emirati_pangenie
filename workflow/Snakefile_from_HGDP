@@ -5,7 +5,7 @@ import pandas as pd
 configfile: "config/config_hgdp.yaml"
 
 
-chrs = ['chr' + str(num) for num in  range(1,23)] #+ ['chrX']
+chrs = ['chr' + str(num) for num in  range(1,23)] + ['chrX', 'chrY']
 
 samples = pd.read_csv(config["samples"], sep='\t').set_index(
     "sample",
@@ -33,6 +33,8 @@ rule all:
 rule download_reads:
     output: cram=temp("cram/{sample}.cram") ,#"cram/{sample}.alt_bwamem_GRCh38DH.20181023.Bedouin.cram"
     params: url= lambda wildcards: "https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/HGDP/data/" + samples.loc[wildcards.sample]['population'] + '/' + wildcards.sample + '/alignment/' + wildcards.sample + ".alt_bwamem_GRCh38DH.20181023." + samples.loc[wildcards.sample]['population'] + ".cram"
+    resources:
+        my_limit=2
     shell: "wget -O {output.cram} {params.url}" #https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/HGDP/data/Bedouin/{wildcards.sample}/alignment/{wildcards.sample}.alt_bwamem_GRCh38DH.20181023.Bedouin.cram"
 
 rule samtools_view:
@@ -48,6 +50,7 @@ rule samtools_view:
         extra="-F 0x900 -b",  # optional params string
         region="--reference reference/GRCh38_full_analysis_set_plus_decoy_hla.fa",  # optional region string
     threads: 4
+
     wrapper:
         "v7.6.0/bio/samtools/view"
 
