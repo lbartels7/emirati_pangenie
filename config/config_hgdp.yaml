@@ -1,5 +1,5 @@
 # path to the sample sheet 
-samples: config/samples_hgdp_test.tsv
+samples: config/samples_hgdp_random_100.tsv
 # path to the Pangenie-ready VCF
 pangenie_vcf: "ERGP_0602_chm13_filtered_ids.vcf"
 # path to the reference FASTA
