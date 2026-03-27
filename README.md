@@ -26,5 +26,5 @@ Installation and configuration details for running the workflows are documented 
 
 The Jupyter notebooks in `notebooks/` reproduce the figures shown in Figure X of the manuscript, as well as Supplementary Figures X,Y, and Z.
 
-- `Notebook1.ipynb` – subfigures **a–e** of Figure X, Supplementary Figure X,Y
-- `Notebook2.ipynb` – subfigure **f** of Figure X, Supplementary Figure Z
+- `Notebook1.ipynb` – subfigures **a–e** of Figure 7, Supplementary Figures
+- `Notebook2.ipynb` – subfigure **f** of Figure 7, Supplementary Figure
