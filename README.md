@@ -4,7 +4,7 @@ This repository contains the workflows used to genotype individuals with [**PanG
 
 The primary repository for the Emirati Reference Genome Project can be found here <https://github.com/BTC-Lab/ERGP>.
 
-> **[Manuscript citation placeholder]**
+> **Olbrich, M., Mousa, M., Wohlers, I. et al. The Emirati pangenome featuring a diploid chromosome-level reference. Nat Commun 17, 11806 (2026). https://doi.org/10.1038/s41467-026-78776-3**
 
 ## Workflows
 
